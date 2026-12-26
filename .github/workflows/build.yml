@@ -1,40 +1,30 @@
-
-name: Build Persib APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Extract project ZIP
+      - name: Fix Java Kotlin compatibility
         run: |
-          unzip -o PersibMatchWidget-AndroidStudio.zip -d extracted
-          cp -R extracted/. .
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
 
-      - name: Setup Gradle
-        uses: gradle/gradle-build-action@v3
-        with:
-          gradle-version: 8.9
+          android {
+              namespace = "id.persib.widget"
+              compileSdk = 35
 
-      - name: Build APK
-        run: gradle assembleDebug
+              defaultConfig {
+                  applicationId = "id.persib.widget"
+                  minSdk = 23
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Persib-Match-Widget
-          path: app/build/outputs/apk/debug/app-debug.apk
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          EOF
